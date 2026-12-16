@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F3A5F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Legal Jobs">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Legal Job Bot</title>
+<style>
+:root{--navy:#1F3A5F;--navy2:#2c507f;--bg:#f4f6f9;--card:#fff;--line:#dde2ea;--ink:#1d2430;--mute:#5d6878;--good:#1e7b34;--warn:#9c5700;--bad:#b3261e;--link:#0b5cc4;--chip:#e8eef7}
+@media (prefers-color-scheme:dark){:root{--bg:#12161d;--card:#1b212b;--line:#2b3442;--ink:#e8ecf2;--mute:#9aa5b5;--chip:#26334a;--link:#7db3ff;--good:#5fd07a;--warn:#f0b35a;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding-bottom:78px}
+header{background:var(--navy);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:18px;letter-spacing:.2px}header small{opacity:.8;display:block;font-size:12px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;border:0;background:none;color:var(--mute);padding:10px 4px 9px;font-size:12px;cursor:pointer}
+nav button b{display:block;font-size:19px;line-height:1.1}
+nav button.on{color:var(--navy2);font-weight:700}@media (prefers-color-scheme:dark){nav button.on{color:#9cc2ff}}
+main{max-width:860px;margin:0 auto;padding:12px}
+.view{display:none}.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 12px}
+.card h2{margin:0 0 4px;font-size:16px}.card p.sub{margin:0 0 10px;color:var(--mute);font-size:13px}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 3px}
+label small{font-weight:400;color:var(--mute)}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:84px;resize:vertical}
+input[type=checkbox]{width:auto;margin-right:6px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
+.btn{display:inline-block;background:var(--navy);color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:var(--chip);color:var(--ink)}.btn.small{padding:6px 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.note{font-size:12.5px;color:var(--mute)}.ok{color:var(--good)}.err{color:var(--bad)}.warnc{color:var(--warn)}
+.msg{margin-top:8px;font-size:13px;white-space:pre-wrap}
+.chip{display:inline-block;background:var(--chip);border-radius:10px;padding:1px 8px;font-size:11.5px;margin:0 4px 4px 0}
+.chip.new{background:var(--good);color:#fff}.chip.board{background:#ffe9c2;color:#7a4a00}.chip.dl{background:#ffd9d6;color:#8c1b14}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.bar>*{flex:1;min-width:150px}.bar input[type=search]{flex:2;min-width:180px}
+.job{position:relative;padding-right:62px}.score{position:absolute;right:14px;top:12px;font-weight:800;font-size:19px}
+.job h3{margin:0 0 2px;font-size:16px}.job h3 a{color:var(--link);text-decoration:none}
+.job .meta{color:var(--mute);font-size:13px;margin-bottom:6px}.why{font-size:12.5px;color:var(--mute);margin-top:4px}
+.job details{margin-top:6px;font-size:13px}.job summary{cursor:pointer;color:var(--mute)}.job pre{white-space:pre-wrap;font:inherit;margin:6px 0 0}
+.stats{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:2px 2px 10px}.stats b{color:var(--ink)}
+.pill{display:inline-flex;gap:6px;align-items:center;font-size:13px;margin:2px 12px 2px 0}
+.empty{text-align:center;color:var(--mute);padding:30px 10px}
+.run{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.run:last-child{border:0}
+.tag{font-size:11px;border-radius:6px;padding:1px 6px;background:var(--chip)}
+details.more summary{cursor:pointer;font-weight:600;margin-top:8px}
+.list-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+</style>
+</head>
+<body>
+<header><h1>Legal Job Bot</h1><small id="hdrsub">Non-attorney legal jobs · Chicago, suburbs &amp; remote · you apply, it never does</small></header>
+<main>
+
+<!-- ============================ JOBS ============================ -->
+<section id="view-jobs" class="view">
+  <div class="stats" id="jobstats"></div>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Search title, company, location…">
+    <select id="fwt"><option value="">Any work type</option><option>Remote</option><option>Hybrid</option><option>In-person</option><option>Not stated</option></select>
+    <select id="fsort"><option value="score">Best match</option><option value="new">Newest first</option><option value="deadline">Deadline soonest</option><option value="salary">Highest pay</option></select>
+    <select id="fview"><option value="open">Open jobs</option><option value="new">New only</option><option value="tracked">Tracked (applied, etc.)</option><option value="closed">Closed / expired</option></select>
+  </div>
+  <div class="actions" style="margin:0 0 12px">
+    <button class="btn small" id="btn-refresh">↻ Reload</button>
+    <button class="btn small ghost" id="btn-xlsx">⬇ Excel file</button>
+    <button class="btn small ghost" id="btn-runnow">Search &amp; email me now</button>
+    <span class="note" id="jobsmsg"></span>
+  </div>
+  <div id="joblist"></div>
+</section>
+
+<!-- ============================ SETUP ============================ -->
+<section id="view-setup" class="view">
+
+  <div class="card" id="c-connect">
+    <h2>1 · Connect to your GitHub</h2>
+    <p class="sub">This app is only a control panel. Your jobs, resume and settings live in your private GitHub repo; this page talks to GitHub directly from your browser.</p>
+    <label>Your private repo <small>(owner/name)</small></label>
+    <input id="repo" value="Harvey5310/legal-job-bot" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label>GitHub access token <small>(stays on this device only)</small></label>
+    <input id="token" type="password" placeholder="github_pat_…" autocomplete="off">
+    <details class="more"><summary>How do I get a token? (2 minutes, once)</summary>
+      <ol class="note">
+        <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>
+        <li>Name: <b>Legal Job Bot app</b>. Expiration: your choice (you can make a new one later).</li>
+        <li>Repository access → <b>Only select repositories</b> → pick <b>legal-job-bot</b>.</li>
+        <li>Under Repository permissions set <b>Contents</b>, <b>Secrets</b> and <b>Actions</b> to <b>Read and write</b>. (Metadata stays Read-only.)</li>
+        <li>Generate the token, copy it, paste it above. It only works on that one repo.</li>
+      </ol>
+    </details>
+    <div class="actions"><button class="btn" id="btn-connect">Connect &amp; check</button><button class="btn ghost" id="btn-disconnect">Forget this device</button></div>
+    <div class="msg" id="msg-connect"></div>
+  </div>
+
+  <div class="card" id="c-email">
+    <h2>2 · Your email</h2>
+    <p class="sub">Where the 3 daily updates go, and the mailbox the bot sends them from.</p>
+    <label>Send updates to</label>
+    <input id="email-to" type="email" placeholder="you@example.com" autocomplete="email">
+    <label>Mail provider</label>
+    <select id="mail-prov">
+      <option value="gmail">Gmail (smtp.gmail.com)</option>
+      <option value="outlook">Outlook / Microsoft 365 (smtp.office365.com)</option>
+      <option value="yahoo">Yahoo (smtp.mail.yahoo.com)</option>
+      <option value="custom">Other (enter server)</option>
+    </select>
+    <div class="row" id="mail-custom" style="display:none"><div><label>SMTP server</label><input id="smtp-host" placeholder="smtp.example.com"></div><div><label>Port</label><input id="smtp-port" inputmode="numeric" placeholder="465"></div></div>
+    <label>Send from <small>(login email for that provider)</small></label>
+    <input id="smtp-user" type="email" placeholder="you@gmail.com" autocomplete="username">
+    <label>App password <small>(not your normal password)</small></label>
+    <input id="smtp-pass" type="password" placeholder="16-character app password" autocomplete="new-password">
+    <p class="note" id="mail-help">Gmail: turn on 2-Step Verification, then create an app password at <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a>.</p>
+    <p class="note">🔒 The password is encrypted in this browser and sent straight to your repo’s GitHub Secrets. This app never stores it and nobody can read it back, including you. To change it, save a new one.</p>
+    <div class="actions"><button class="btn" id="btn-saveemail">Save email settings</button><button class="btn ghost" id="btn-testemail">Send me a test email</button></div>
+    <div class="msg" id="msg-email"></div>
+  </div>
+
+  <div class="card" id="c-profile">
+    <h2>3 · Resume &amp; profile</h2>
+    <p class="sub">Used to rank every job against you. Saved to your private repo.</p>
+    <label>Resume <small>(paste text, or load a .txt / .md file)</small></label>
+    <textarea id="resume" style="min-height:170px" placeholder="Paste your resume text here"></textarea>
+    <input type="file" id="resume-file" accept=".txt,.md,text/plain" style="margin-top:6px">
+    <div class="row">
+      <div><label>Years of relevant experience</label><input id="p-years" type="number" min="0" max="40" value="5"></div>
+      <div><label>Level</label><select id="p-level"><option value="entry">Entry</option><option value="mid" selected>Mid</option><option value="senior">Senior</option><option value="manager">Manager</option></select></div>
+    </div>
+    <label>Target job titles <small>(one per line)</small></label><textarea id="p-titles"></textarea>
+    <label>Skills <small>(one per line)</small></label><textarea id="p-skills"></textarea>
+    <div class="row"><div><label>Software / tools <small>(one per line)</small></label><textarea id="p-tools"></textarea></div>
+    <div><label>Certifications <small>(one per line)</small></label><textarea id="p-certs"></textarea></div></div>
+    <div class="row"><div><label>Industries you prefer <small>(optional)</small></label><textarea id="p-ind" style="min-height:60px"></textarea></div>
+    <div><label>Words to rank lower <small>(optional)</small></label><textarea id="p-avoid" style="min-height:60px"></textarea></div></div>
+    <div class="actions"><button class="btn" id="btn-saveprofile">Save resume &amp; profile</button></div>
+    <div class="msg" id="msg-profile"></div>
+  </div>
+
+  <div class="card" id="c-prefs">
+    <h2>4 · What to look for &amp; when</h2>
+    <div class="row">
+      <div><label>Minimum salary ($/yr)</label><input id="s-min" type="number" step="1000" value="75000"></div>
+      <div><label>Radius around Chicago (miles)</label><input id="s-radius" type="number" value="30"></div>
+      <div><label>Ignore postings older than (days)</label><input id="s-age" type="number" value="45"></div>
+    </div>
+    <label><input type="checkbox" id="s-unknown" checked> Keep jobs that don’t list a salary <small>(marked “Not listed”)</small></label>
+    <label><input type="checkbox" id="s-remote" checked> Include fully remote jobs anywhere in the US</label>
+    <label>Email times <small>(Chicago time)</small></label>
+    <div id="slots" class="row"></div>
+    <div class="actions"><button class="btn small ghost" id="btn-addslot">+ Add a time</button></div>
+    <label>Search phrases <small>(one per line)</small></label><textarea id="s-terms"></textarea>
+    <p class="note">Titles must be non-attorney legal, compliance, risk or legal-tech roles; attorney/counsel titles and jobs requiring a law license are always skipped.</p>
+    <div class="actions"><button class="btn" id="btn-saveprefs">Save preferences</button></div>
+    <div class="msg" id="msg-prefs"></div>
+  </div>
+
+  <div class="card" id="c-companies">
+    <h2>5 · Employers to watch</h2>
+    <p class="sub">The best source of direct application links. Add an employer by the name in its careers-page web address.</p>
+    <div id="comp-list"></div>
+    <div class="row">
+      <div><label>System</label><select id="co-type"><option value="greenhouse">Greenhouse — boards.greenhouse.io/<b>name</b></option><option value="lever">Lever — jobs.lever.co/<b>name</b></option><option value="ashby">Ashby — jobs.ashbyhq.com/<b>name</b></option><option value="smartrecruiters">SmartRecruiters</option><option value="workday">Workday</option></select></div>
+      <div><label>Board name</label><input id="co-board" placeholder="e.g. everlaw" autocapitalize="off"></div>
+      <div><label>Employer name</label><input id="co-name" placeholder="e.g. Everlaw"></div>
+    </div>
+    <div class="row" id="co-wd" style="display:none"><div><label>Workday host</label><input id="co-host" placeholder="acme.wd5.myworkdayjobs.com"></div><div><label>Tenant</label><input id="co-tenant" placeholder="acme"></div><div><label>Site</label><input id="co-site" placeholder="Careers"></div></div>
+    <div class="actions"><button class="btn small" id="btn-addco">Add employer</button><button class="btn small ghost" id="btn-checkco">Check which names work</button></div>
+    <div class="msg" id="msg-co"></div>
+  </div>
+
+  <div class="card" id="c-keys">
+    <h2>6 · More job sources <small class="note">(optional)</small></h2>
+    <p class="sub">Free keys that add more postings. Each is encrypted here and saved to GitHub Secrets. Fill only what you have.</p>
+    <details class="more"><summary>Add API keys</summary>
+      <div class="row"><div><label>Adzuna app id</label><input id="k-adzid" type="password" autocomplete="off"></div><div><label>Adzuna app key</label><input id="k-adzkey" type="password" autocomplete="off"></div></div>
+      <p class="note"><a href="https://developer.adzuna.com" target="_blank" rel="noopener">developer.adzuna.com</a></p>
+      <label>RapidAPI key <small>(JSearch)</small></label><input id="k-rapid" type="password" autocomplete="off">
+      <div class="row"><div><label>USAJOBS API key</label><input id="k-usakey" type="password" autocomplete="off"></div><div><label>USAJOBS email</label><input id="k-usaem" type="email" autocomplete="off"></div></div>
+      <p class="note"><a href="https://developer.usajobs.gov" target="_blank" rel="noopener">developer.usajobs.gov</a></p>
+      <label>Anthropic API key <small>(optional AI fit notes)</small></label><input id="k-anth" type="password" autocomplete="off">
+      <label><input type="checkbox" id="k-llm"> Turn on AI fit notes for top matches <small>(needs the Anthropic key)</small></label>
+      <div class="actions"><button class="btn" id="btn-savekeys">Save keys</button></div>
+      <div class="msg" id="msg-keys"></div>
+    </details>
+  </div>
+</section>
+
+<!-- ============================ STATUS ============================ -->
+<section id="view-status" class="view">
+  <div class="card">
+    <h2>Run it</h2>
+    <p class="sub" id="nextslot">—</p>
+    <div class="actions">
+      <button class="btn" id="btn-run2">Search &amp; email me now</button>
+      <button class="btn ghost" id="btn-test2">Send test email</button>
+      <button class="btn ghost" id="btn-reload2">↻ Refresh</button>
+    </div>
+    <div class="msg" id="msg-run"></div>
+  </div>
+  <div class="card"><h2>Setup checklist</h2><div id="checklist" class="note">Connect on the Setup tab first.</div></div>
+  <div class="card"><h2>Last search</h2><div id="lastrun" class="note">—</div></div>
+  <div class="card"><h2>Recent runs</h2><div id="runs" class="note">—</div></div>
+</section>
+</main>
+
+<nav>
+  <button data-v="jobs"><b>📋</b>Jobs</button>
+  <button data-v="setup"><b>⚙️</b>Setup</button>
+  <button data-v="status"><b>🔔</b>Status</button>
+</nav>
+<script src="vendor/sealedbox.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
