@@ -1,5 +1,5 @@
 // Caches only this app's own files (never GitHub API calls, never your data).
-const CACHE = "ljb-app-v1";
+const CACHE = "ljb-app-v2";
 const FILES = ["./", "index.html", "app.js", "vendor/sealedbox.js", "manifest.json", "icon-192.png", "icon-512.png", "icon-180.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

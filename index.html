@@ -21,6 +21,7 @@ nav button{flex:1;border:0;background:none;color:var(--mute);padding:10px 4px 9p
 nav button b{display:block;font-size:19px;line-height:1.1}
 nav button.on{color:var(--navy2);font-weight:700}@media (prefers-color-scheme:dark){nav button.on{color:#9cc2ff}}
 main{max-width:860px;margin:0 auto;padding:12px}
+body:not(.is-owner) .owner{display:none!important}
 .view{display:none}.view.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 12px}
 .card h2{margin:0 0 4px;font-size:16px}.card p.sub{margin:0 0 10px;color:var(--mute);font-size:13px}
@@ -53,11 +54,12 @@ details.more summary{cursor:pointer;font-weight:600;margin-top:8px}
 </style>
 </head>
 <body>
-<header><h1>Legal Job Bot</h1><small id="hdrsub">Non-attorney legal jobs · Chicago, suburbs &amp; remote · you apply, it never does</small></header>
+<header><h1>Legal Job Bot</h1><small id="hdrsub">Non-attorney legal jobs · Chicago, suburbs &amp; remote · you apply yourself</small></header>
 <main>
 
 <!-- ============================ JOBS ============================ -->
 <section id="view-jobs" class="view">
+  <div class="card" id="mailcard" style="display:none"><b>📧 Email updates</b><div class="note" id="mailinfo"></div></div>
   <div class="stats" id="jobstats"></div>
   <div class="bar">
     <input type="search" id="q" placeholder="Search title, company, location…">
@@ -67,8 +69,8 @@ details.more summary{cursor:pointer;font-weight:600;margin-top:8px}
   </div>
   <div class="actions" style="margin:0 0 12px">
     <button class="btn small" id="btn-refresh">↻ Reload</button>
-    <button class="btn small ghost" id="btn-xlsx">⬇ Excel file</button>
-    <button class="btn small ghost" id="btn-runnow">Search &amp; email me now</button>
+    <button class="btn small ghost owner" id="btn-xlsx">⬇ Excel file</button>
+    <button class="btn small ghost owner" id="btn-runnow">Search &amp; email me now</button>
     <span class="note" id="jobsmsg"></span>
   </div>
   <div id="joblist"></div>
@@ -88,9 +90,9 @@ details.more summary{cursor:pointer;font-weight:600;margin-top:8px}
       <ol class="note">
         <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>
         <li>Name: <b>Legal Job Bot app</b>. Expiration: your choice (you can make a new one later).</li>
-        <li>Repository access → <b>Only select repositories</b> → pick <b>legal-job-bot</b>.</li>
+        <li>Repository access → <b>Only select repositories</b> → pick <b>legal-job-bot</b> and <b>legal-job-bot-app</b>.</li>
         <li>Under Repository permissions set <b>Contents</b>, <b>Secrets</b> and <b>Actions</b> to <b>Read and write</b>. (Metadata stays Read-only.)</li>
-        <li>Generate the token, copy it, paste it above. It only works on that one repo.</li>
+        <li>Generate the token, copy it, paste it above. It only works on those two repos.</li>
       </ol>
     </details>
     <div class="actions"><button class="btn" id="btn-connect">Connect &amp; check</button><button class="btn ghost" id="btn-disconnect">Forget this device</button></div>
@@ -100,8 +102,8 @@ details.more summary{cursor:pointer;font-weight:600;margin-top:8px}
   <div class="card" id="c-email">
     <h2>2 · Your email</h2>
     <p class="sub">Where the 3 daily updates go, and the mailbox the bot sends them from.</p>
-    <label>Send updates to</label>
-    <input id="email-to" type="email" placeholder="you@example.com" autocomplete="email">
+    <label>Send updates to <small>(optional: already set to the default recipient)</small></label>
+    <input id="email-to" type="email" placeholder="leave blank to keep the saved recipient" autocomplete="email">
     <label>Mail provider</label>
     <select id="mail-prov">
       <option value="gmail">Gmail (smtp.gmail.com)</option>
@@ -118,6 +120,14 @@ details.more summary{cursor:pointer;font-weight:600;margin-top:8px}
     <p class="note">🔒 The password is encrypted in this browser and sent straight to your repo’s GitHub Secrets. This app never stores it and nobody can read it back, including you. To change it, save a new one.</p>
     <div class="actions"><button class="btn" id="btn-saveemail">Save email settings</button><button class="btn ghost" id="btn-testemail">Send me a test email</button></div>
     <div class="msg" id="msg-email"></div>
+  </div>
+
+  <div class="card" id="c-publish">
+    <h2>Viewer app</h2>
+    <p class="sub">The people you share the app with just see jobs, with no login. For that the bot copies its job list (no resume, no personal notes) into the public viewer repo after every search.</p>
+    <p class="note">One time: your token (step 1) must also include the <b>legal-job-bot-app</b> repo with <b>Contents: Read and write</b>. Then tap the button.</p>
+    <div class="actions"><button class="btn" id="btn-publish">Let the bot update the viewer app</button></div>
+    <div class="msg" id="msg-publish"></div>
   </div>
 
   <div class="card" id="c-profile">
@@ -205,12 +215,13 @@ details.more summary{cursor:pointer;font-weight:600;margin-top:8px}
   <div class="card"><h2>Last search</h2><div id="lastrun" class="note">—</div></div>
   <div class="card"><h2>Recent runs</h2><div id="runs" class="note">—</div></div>
 </section>
+<p class="note" style="text-align:center;margin:18px 0 6px"><a href="#owner" id="ownerlink">Owner setup</a></p>
 </main>
 
 <nav>
   <button data-v="jobs"><b>📋</b>Jobs</button>
-  <button data-v="setup"><b>⚙️</b>Setup</button>
-  <button data-v="status"><b>🔔</b>Status</button>
+  <button data-v="setup" class="owner"><b>⚙️</b>Setup</button>
+  <button data-v="status" class="owner"><b>🔔</b>Status</button>
 </nav>
 <script src="vendor/sealedbox.js"></script>
 <script src="app.js"></script>

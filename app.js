@@ -126,14 +126,18 @@
   const fmtDate = (iso) => { if (!iso) return "—"; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
 
   // ------------------------------------------------------------------ tabs
+  const isOwner = () => !!S.token || location.hash === "#owner";
+  function applyOwner() { document.body.classList.toggle("is-owner", isOwner()); }
   function show(v) {
+    if ((v === "setup" || v === "status") && !isOwner()) v = "jobs";
     document.querySelectorAll(".view").forEach((e) => e.classList.toggle("on", e.id === "view-" + v));
     document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
     LS.set("ljb_tab", v); window.scrollTo(0, 0);
     if (v === "status" && S.token) loadStatus();
-    if (v === "jobs" && S.token && !S.loaded) loadAll();
+    if (v === "jobs" && !S.loaded) (S.token ? loadAll() : loadPublic());
   }
   document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => show(b.dataset.v)));
+  $("ownerlink").addEventListener("click", (e) => { e.preventDefault(); location.hash = "#owner"; applyOwner(); show("setup"); });
 
   // ------------------------------------------------------------------ connect
   $("repo").value = S.repo; $("token").value = S.token ? "••••••••••••••••" : "";
@@ -149,16 +153,38 @@
     if (!r.private) say("msg-connect", "⚠ This repo is PUBLIC. Your resume and email address would be visible to anyone. Make it private (repo Settings → Danger zone) before saving anything.", "warnc");
     try { await gh(`/repos/${repo}/actions/secrets/public-key`); } catch (e) { bad.push("Secrets (needs Read and write)"); }
     try { await gh(`/repos/${repo}/actions/workflows`); } catch (e) { bad.push("Actions (needs Read and write)"); }
-    LS.set("ljb_repo", repo); LS.set("ljb_token", S.token);
+    LS.set("ljb_repo", repo); LS.set("ljb_token", S.token); applyOwner();
     $("token").value = "••••••••••••••••";
     if (bad.length) { say("msg-connect", "Connected to " + repo + ", but the token is missing: " + bad.join(", ") + ". Edit the token on GitHub and tick those.", "warnc"); }
     else if (r.private) say("msg-connect", "✓ Connected to " + repo + " (private). You’re set.", "ok");
     await loadAll();
   }));
   $("btn-disconnect").addEventListener("click", () => {
-    LS.del("ljb_token"); S.token = ""; S.loaded = false; $("token").value = "";
+    LS.del("ljb_token"); S.token = ""; S.loaded = false; $("token").value = ""; history.replaceState(null, "", location.pathname); applyOwner(); loadPublic(); show("jobs");
     say("msg-connect", "Token removed from this device. Your repo and settings are untouched.", "");
   });
+
+  // ------------------------------------------------------------------ viewer mode: public job list, no login
+  async function loadPublic() {
+    $("jobsmsg").textContent = "Loading…";
+    try {
+      const res = await fetch("data/jobs.json", { cache: "no-store" });
+      if (!res.ok) throw new Error("none");
+      const d = await res.json(); S.pub = d; S.jobs = {};
+      (d.jobs || []).forEach((j) => { S.jobs[j.id] = Object.assign({ status: "open" }, j); });
+      S.state = { last_run: d.updated };
+      try { S.tracking = JSON.parse(LS.get("ljb_local_tracking", "{}")); } catch (e) { S.tracking = {}; }
+      if (d.email_masked) {
+        const to12 = (s) => { const [h, m] = s.split(":").map(Number); return ((h + 11) % 12 + 1) + ":" + String(m).padStart(2, "0") + " " + (h < 12 ? "AM" : "PM"); };
+        $("mailinfo").textContent = "A summary of new jobs, best matches and deadlines is emailed to " + d.email_masked + " at " + (d.send_slots || []).map(to12).join(", ") + " (Chicago time), with the Excel list attached.";
+        $("mailcard").style.display = "";
+      }
+      S.loaded = true; $("jobsmsg").textContent = ""; renderJobs();
+    } catch (e) {
+      $("jobsmsg").textContent = ""; S.jobs = {};
+      $("joblist").innerHTML = `<div class="empty">The first job list isn’t ready yet.<br>It appears here after the first search runs.</div>`;
+    }
+  }
 
   // ------------------------------------------------------------------ load everything
   async function loadAll() {
@@ -231,6 +257,11 @@
     return out.join("\n") + "\n";
   }
   async function setTracking(id, status, notes) {
+    if (!S.token) {                                   // viewer mode: remember marks on this device only
+      const m = JSON.parse(LS.get("ljb_local_tracking", "{}"));
+      if (!status && !notes) delete m[id]; else m[id] = { status: status || "", notes: notes || "" };
+      LS.set("ljb_local_tracking", JSON.stringify(m)); S.tracking = m; return;
+    }
     const next = await writeFile("data/tracking.csv", null, "Track job " + id, (old) => upsertTracking(old, id, status, notes));
     S.trackText = next; S.tracking = parseTracking(next);
   }
@@ -268,7 +299,7 @@
     }[sort];
     rows.sort(cmp);
     const box = $("joblist");
-    if (!all.length) { box.innerHTML = `<div class="empty">No jobs yet.<br>Finish Setup, then tap <b>Search &amp; email me now</b>. The first run takes a few minutes.</div>`; return; }
+    if (!all.length) { box.innerHTML = S.token ? `<div class="empty">No jobs yet.<br>Finish Setup, then tap <b>Search &amp; email me now</b>. The first run takes a few minutes.</div>` : `<div class="empty">No jobs yet. Check back after the next scheduled search.</div>`; return; }
     if (!rows.length) { box.innerHTML = `<div class="empty">Nothing matches these filters.</div>`; return; }
     box.innerHTML = "";
     rows.slice(0, 200).forEach((j) => box.appendChild(jobCard(j, isNew(j))));
@@ -316,7 +347,7 @@
     return el;
   }
   ["q", "fwt", "fsort", "fview"].forEach((id) => $(id).addEventListener("input", renderJobs));
-  $("btn-refresh").addEventListener("click", loadAll);
+  $("btn-refresh").addEventListener("click", () => (S.token ? loadAll() : loadPublic()));
   $("btn-xlsx").addEventListener("click", async () => {
     try {
       needConn(); $("jobsmsg").textContent = "Downloading…";
@@ -378,13 +409,14 @@
     const to = $("email-to").value.trim(), user = $("smtp-user").value.trim(), pass = $("smtp-pass").value.replace(/\s+/g, "");
     const prov = $("mail-prov").value; let host = PROVIDERS[prov].host, port = PROVIDERS[prov].port;
     if (prov === "custom") { host = $("smtp-host").value.trim(); port = $("smtp-port").value.trim() || "465"; }
-    if (!validEmail(to)) throw new Error("Enter the email address that should receive updates.");
+    if (to && !validEmail(to)) throw new Error("That recipient address doesn’t look right.");
     if (!validEmail(user)) throw new Error("Enter the email address the bot sends from (your login for that provider).");
     if (!host) throw new Error("Enter the SMTP server.");
     if (!/^\d{2,5}$/.test(port)) throw new Error("Port must be a number such as 465 or 587.");
     const already = (S.secrets || []).includes("SMTP_PASSWORD");
     if (!pass && !already) throw new Error("Enter the app password.");
-    const steps = [["EMAIL_TO", to], ["SMTP_HOST", host], ["SMTP_PORT", port], ["SMTP_USER", user], ["EMAIL_FROM", user]];
+    const steps = [["SMTP_HOST", host], ["SMTP_PORT", port], ["SMTP_USER", user], ["EMAIL_FROM", user]];
+    if (to) steps.unshift(["EMAIL_TO", to]);
     if (pass) steps.push(["SMTP_PASSWORD", pass]);
     for (const [n, v] of steps) { say("msg-email", "Saving " + n + "…"); await putSecret(n, v); }
     LS.set("ljb_email_to", to); LS.set("ljb_smtp_user", user); LS.set("ljb_provider", prov);
@@ -504,6 +536,16 @@
     say("msg-co", "✓ Started. In ~1 minute open Status → Recent runs → “Check company list” to see which names work.", "ok");
   }));
 
+  // ------------------------------------------------------------------ SETUP: viewer app publishing
+  $("btn-publish").addEventListener("click", () => guarded($("btn-publish"), "msg-publish", "Saving…", async () => {
+    needConn();
+    const app = S.repo.split("/")[0] + "/legal-job-bot-app";
+    try { const r = await gh(`/repos/${app}`); if (!r.permissions || !r.permissions.push) throw new Error("x"); }
+    catch (e) { throw new Error("This token can’t write to " + app + ". Edit the token on GitHub and add that repo with Contents: Read and write."); }
+    await putSecret("PUBLISH_TOKEN", S.token);
+    say("msg-publish", "✓ Done. After each search the bot now updates the viewer app’s job list.", "ok");
+  }));
+
   // ------------------------------------------------------------------ SETUP: keys
   $("btn-savekeys").addEventListener("click", () => guarded($("btn-savekeys"), "msg-keys", "Saving…", async () => {
     needConn();
@@ -558,9 +600,8 @@
   // ------------------------------------------------------------------ boot
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   provChange(); coType();
-  fillSetup();
-  const first = S.token ? LS.get("ljb_tab", "jobs") : "setup";
-  show(first);
-  if (S.token) loadAll();
+  fillSetup(); applyOwner();
+  show(S.token ? LS.get("ljb_tab", "jobs") : location.hash === "#owner" ? "setup" : "jobs");
+  if (S.token) loadAll(); else loadPublic();
   window.__ljb = { parseCsvLine, upsertTracking, parseTracking, parseCompaniesYaml, S };
 })();

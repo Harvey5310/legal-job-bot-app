@@ -1,11 +1,7 @@
-# Legal Job Bot – control panel
+# Legal Job Bot – viewer app
 
-A small web app (installable on your phone) for the private **legal-job-bot** repo. It holds no personal data:
-your jobs, resume and settings stay in your private repo, and this page talks to GitHub directly from your browser
-using a token you paste in (kept on your device only).
+Open the app to see ranked, non-attorney legal jobs (Chicago, suburbs and remote) with direct application links.
+No login. You apply yourself; nothing is ever submitted for you. A summary is also emailed three times a day.
 
-Use it to: save your email details, paste your resume, set pay/location/email times, add employers to watch,
-browse and track jobs, and start a search or a test email.
-
-The email app password is encrypted in your browser and written straight to your private repo's GitHub Secrets.
-The bot never applies to jobs for you.
+The job list in `data/jobs.json` is refreshed automatically by the private bot. It contains only public job postings.
+The *Owner setup* link at the bottom is for the person who runs the bot.
